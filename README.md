@@ -1,26 +1,27 @@
 # To-Do App
 
-A simple full-stack to-do application with a lightweight Flask API, SQLite storage, and a clean single-page frontend.
+A small full-stack to-do application built with Flask, SQLite, and a single-page vanilla JavaScript frontend.
 
-## Overview
+## What the Project Does
 
-This project lets you:
+This app lets you:
 
-- Add new tasks
-- Mark tasks as done or active
-- Delete tasks
-- Filter tasks by `All`, `Active`, and `Done`
-- Persist tasks locally with SQLite
+- create tasks
+- mark tasks as done or active
+- delete tasks
+- filter the list by `All`, `Active`, and `Done`
+- keep tasks persisted in a local SQLite database
 
-The backend API is built with Flask, and the frontend is a standalone `index.html` file that talks to the API over HTTP.
+The Flask server exposes a JSON API and also serves the frontend from the project root.
 
 ## Tech Stack
 
-- Python
+- Python 3
 - Flask
 - Flask-CORS
 - SQLite
 - HTML, CSS, and vanilla JavaScript
+- Docker
 
 ## Project Structure
 
@@ -29,16 +30,35 @@ to-do/
 |-- app.py
 |-- index.html
 |-- requirements.txt
+|-- Dockerfile
+|-- todos.db
+|-- README.md
 ```
 
 ## How It Works
 
-- `app.py` starts a Flask server on `http://127.0.0.1:5000`
-- A local SQLite database file named `todos.db` is created automatically when the app starts
-- `index.html` sends requests to the API at `http://127.0.0.1:5000/todos`
-- CORS is enabled so the frontend can call the backend even if they are opened separately
+- `app.py` starts a Flask app on port `5000`
+- the root route `/` serves `index.html`
+- the API is exposed at `/todos`
+- data is stored in `todos.db`
+- `init_db()` creates the `todos` table when the app starts
+- the frontend calls `http://<current-host>:5000/todos`
+- if `index.html` is opened directly from disk, it falls back to `http://127.0.0.1:5000/todos`
 
-## Setup
+## Database Schema
+
+The app creates a single table named `todos`:
+
+```sql
+CREATE TABLE IF NOT EXISTS todos (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    title   TEXT    NOT NULL,
+    done    INTEGER NOT NULL DEFAULT 0,
+    created TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+```
+
+## Running Locally
 
 ### 1. Create and activate a virtual environment
 
@@ -55,25 +75,45 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-### 3. Run the backend
+### 3. Start the app
 
 ```powershell
 python app.py
 ```
 
-You should see:
+The server runs at:
 
 ```text
-Flask To-Do API running at http://127.0.0.1:5000
+http://127.0.0.1:5000
 ```
 
-### 4. Open the frontend
+Open that URL in your browser to use the app.
 
-Open `index.html` in your browser.
+## Running With Docker
 
-The page will connect to the Flask API running locally on port `5000`.
+Build the image:
+
+```powershell
+docker build -t todo-app .
+```
+
+Run the container:
+
+```powershell
+docker run -p 5000:5000 todo-app
+```
+
+Then open:
+
+```text
+http://127.0.0.1:5000
+```
 
 ## API Endpoints
+
+### `GET /`
+
+Returns the frontend page (`index.html`).
 
 ### `GET /todos`
 
@@ -87,7 +127,7 @@ Example response:
     "id": 1,
     "title": "Buy groceries",
     "done": 0,
-    "created": "2026-04-02 13:25:00"
+    "created": "2026-04-06 06:30:00"
   }
 ]
 ```
@@ -104,17 +144,36 @@ Request body:
 }
 ```
 
-Returns `201 Created` with the new task.
+Returns `201 Created` with the inserted row.
+
+If `title` is missing or blank, the API returns:
+
+```json
+{
+  "error": "title is required"
+}
+```
 
 ### `PATCH /todos/<id>`
 
-Toggles a task's `done` state by default.
+Updates a task's completion state.
 
-You can also explicitly send a value:
+- if no body is sent, the route toggles the current `done` value
+- you can also send an explicit value
+
+Example request body:
 
 ```json
 {
   "done": true
+}
+```
+
+If the task does not exist, the API returns:
+
+```json
+{
+  "error": "not found"
 }
 ```
 
@@ -130,29 +189,31 @@ Example response:
 }
 ```
 
-## Frontend Features
+## Frontend Behavior
 
-- Styled single-page layout
-- Task count summary
-- Empty states for different filters
-- Click-to-toggle completion
-- Click-to-delete tasks
-- Inline API error toast if the backend is not running
+- loads all tasks on startup
+- shows a completion summary like `2 of 5 done`
+- supports add via button click or `Enter`
+- toggles task completion inline
+- deletes tasks inline
+- shows filter-specific empty states
+- shows an error toast when the API cannot be reached
 
 ## Notes
 
-- The database file `todos.db` is not stored in the repository until the app is run
-- Flask runs in debug mode in the current version of `app.py`
-- The frontend expects the API URL to remain `http://127.0.0.1:5000/todos`
+- the app runs Flask in debug mode
+- CORS is enabled with `Flask-CORS`
+- `todos.db` is created automatically if it does not already exist
+- a pre-existing `todos.db` file is currently present in this repository
 
-## Future Improvements
+## Possible Improvements
 
-- Edit task titles
-- Add due dates or priorities
-- Add search
-- Serve the frontend directly from Flask
-- Add tests and a `.gitignore`
+- edit task titles
+- add tests
+- add task priorities or due dates
+- add search or sorting options
+- move configuration such as database path and port into environment variables
 
 ## License
 
-No license file is currently included in this project.
+No license file is currently included.
