@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>To-Do</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #f5f2ee;
+      --surface:  #ffffff;
+      --ink:      #1a1a18;
+      --muted:    #8a8880;
+      --accent:   #c96a2e;
+      --done-bg:  #edeae6;
+      --radius:   14px;
+      --shadow:   0 2px 16px rgba(0,0,0,0.07);
+    }
+
+    body {
+      background: var(--bg);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 3rem 1rem 5rem;
+      color: var(--ink);
+    }
+
+    .app {
+      width: 100%;
+      max-width: 560px;
+    }
+
+    /* Header */
+    header {
+      margin-bottom: 2rem;
+    }
+    header h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2.8rem;
+      line-height: 1.1;
+      letter-spacing: -0.5px;
+    }
+    header h1 span { color: var(--accent); }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 0.35rem;
+    }
+
+    /* Add task bar */
+    .add-bar {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.75rem;
+    }
+    .add-bar input {
+      flex: 1;
+      padding: 0.8rem 1rem;
+      border: 1.5px solid transparent;
+      border-radius: var(--radius);
+      background: var(--surface);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      color: var(--ink);
+      box-shadow: var(--shadow);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .add-bar input:focus { border-color: var(--accent); }
+    .add-bar input::placeholder { color: var(--muted); }
+    .add-bar button {
+      padding: 0 1.25rem;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1.4rem;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .add-bar button:hover  { opacity: 0.88; }
+    .add-bar button:active { transform: scale(0.96); }
+
+    /* Filter tabs */
+    .filters {
+      display: flex;
+      gap: 0.35rem;
+      margin-bottom: 1.1rem;
+    }
+    .filters button {
+      padding: 0.35rem 0.85rem;
+      border-radius: 99px;
+      border: 1.5px solid transparent;
+      background: transparent;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filters button.active {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    /* Stats line */
+    .stats {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    /* Task list */
+    #task-list { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+
+    .task {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 0.85rem 1rem;
+      box-shadow: var(--shadow);
+      animation: pop 0.18s ease;
+    }
+    @keyframes pop {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .task.done { background: var(--done-bg); box-shadow: none; }
+
+    /* Custom checkbox */
+    .check {
+      width: 22px; height: 22px; flex-shrink: 0;
+      border-radius: 50%;
+      border: 2px solid #ccc;
+      background: transparent;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .task.done .check { background: var(--accent); border-color: var(--accent); }
+    .check-icon { display: none; }
+    .task.done .check-icon { display: block; }
+
+    .task-title {
+      flex: 1;
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: color 0.15s;
+    }
+    .task.done .task-title {
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+
+    .delete-btn {
+      background: none; border: none; cursor: pointer;
+      color: #ccc; font-size: 1.1rem;
+      padding: 0.2rem 0.3rem; border-radius: 6px;
+      transition: color 0.15s, background 0.15s;
+      line-height: 1;
+    }
+    .delete-btn:hover { color: #e05; background: #fff0f0; }
+
+    /* Empty state */
+    .empty {
+      text-align: center;
+      padding: 3rem 0;
+      color: var(--muted);
+    }
+    .empty-icon { font-size: 2.2rem; margin-bottom: 0.5rem; }
+    .empty p { font-size: 0.9rem; }
+
+    /* Error toast */
+    #error-toast {
+      position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
+      background: #c0392b; color: #fff;
+      padding: 0.7rem 1.4rem; border-radius: 99px;
+      font-size: 0.85rem; font-weight: 500;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    #error-toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>My<span>.</span>Tasks</h1>
+    <p class="subtitle">Stay on top of what matters.</p>
+  </header>
+
+  <div class="add-bar">
+    <input id="new-task" type="text" placeholder="Add a new task…" autocomplete="off" />
+    <button id="add-btn" title="Add task">+</button>
+  </div>
+
+  <div class="filters">
+    <button class="active" data-filter="all">All</button>
+    <button data-filter="active">Active</button>
+    <button data-filter="done">Done</button>
+  </div>
+
+  <p class="stats" id="stats"></p>
+
+  <ul id="task-list"></ul>
+</div>
+
+<div id="error-toast"></div>
+
+<script>
+  const apiHost = window.location.hostname || "127.0.0.1";
+  const API = `http://${apiHost}:5000/todos`;
+  let todos = [];
+  let filter = "all";
+
+  // ── API helpers ────────────────────────────────────────────────────────────
+  async function apiFetch(url, opts = {}) {
+    try {
+      const headers = opts.body ? { "Content-Type": "application/json" } : {};
+      const res = await fetch(url, {
+        headers,
+        ...opts
+      });
+      if (!res.ok) throw new Error(await res.text());
+      return res.json();
+    } catch (e) {
+      showError("Could not reach the API. Is app.py running?");
+      throw e;
+    }
+  }
+
+  async function loadTodos()  { todos = await apiFetch(API); render(); }
+  async function addTodo(t)   { await apiFetch(API, { method: "POST", body: JSON.stringify({ title: t }) }); loadTodos(); }
+  async function toggleTodo(id) { await apiFetch(`${API}/${id}`, { method: "PATCH" }); loadTodos(); }
+  async function deleteTodo(id) { await apiFetch(`${API}/${id}`, { method: "DELETE" }); loadTodos(); }
+
+  // ── Render ─────────────────────────────────────────────────────────────────
+  function render() {
+    const list = document.getElementById("task-list");
+    const visible = todos.filter(t =>
+      filter === "all"    ? true :
+      filter === "active" ? !t.done :
+                             t.done
+    );
+    const total  = todos.length;
+    const done   = todos.filter(t => t.done).length;
+    document.getElementById("stats").textContent =
+      total ? `${done} of ${total} done` : "";
+
+    if (!visible.length) {
+      list.innerHTML = `
+        <div class="empty">
+          <div class="empty-icon">${filter === "done" ? "✓" : "☀"}</div>
+          <p>${filter === "done" ? "Nothing done yet." : "No tasks here. Add one above!"}</p>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = "";
+    visible.forEach(t => {
+      const li = document.createElement("li");
+      li.className = "task" + (t.done ? " done" : "");
+      li.innerHTML = `
+        <button class="check" data-id="${t.id}" title="Toggle done">
+          <svg class="check-icon" width="11" height="9" viewBox="0 0 11 9" fill="none">
+            <path d="M1 4L4 7.5L10 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <span class="task-title">${escHtml(t.title)}</span>
+        <button class="delete-btn" data-id="${t.id}" title="Delete">✕</button>`;
+      list.appendChild(li);
+    });
+  }
+
+  // ── Events ────────────────────────────────────────────────────────────────
+  document.getElementById("add-btn").addEventListener("click", submitNew);
+  document.getElementById("new-task").addEventListener("keydown", e => {
+    if (e.key === "Enter") submitNew();
+  });
+
+  function submitNew() {
+    const inp = document.getElementById("new-task");
+    const val = inp.value.trim();
+    if (!val) return;
+    inp.value = "";
+    addTodo(val);
+  }
+
+  document.getElementById("task-list").addEventListener("click", e => {
+    const check = e.target.closest(".check");
+    const del   = e.target.closest(".delete-btn");
+    if (check) toggleTodo(check.dataset.id);
+    if (del)   deleteTodo(del.dataset.id);
+  });
+
+  document.querySelector(".filters").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-filter]");
+    if (!btn) return;
+    filter = btn.dataset.filter;
+    document.querySelectorAll(".filters button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    render();
+  });
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+  function escHtml(s) {
+    return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  function showError(msg) {
+    const el = document.getElementById("error-toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    setTimeout(() => el.classList.remove("show"), 3500);
+  }
+
+  // ── Init ──────────────────────────────────────────────────────────────────
+  loadTodos();
+</script>
+</body>
+</html>
